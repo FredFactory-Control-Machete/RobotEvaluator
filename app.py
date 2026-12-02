@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 from Main import main
 
+
 st.set_page_config(page_title="Hello Streamlit", page_icon="📊", layout="wide")
 
 st.title("Robot selection with MCDM")
@@ -9,7 +10,7 @@ st.header("This robot selection uses VIKOR, MORA, CODA and TOPSIS")
 
 #upload a file with the robots you are planing to choose(integrate a database if possible later on)
 with st.form("upload_form"):
-    uploaded_file = st.file_uploader("Upload a file", type=["csv"], accept_multiple_files=False)
+    uploaded_file = st.file_uploader("Upload a file", type=["csv", "xlsx", "xls"], accept_multiple_files=False)
     submitted = st.form_submit_button("Load file")
 
 if submitted:
@@ -19,10 +20,46 @@ if submitted:
         st.error("Please upload only one file.")
     else:
         st.session_state["matrix"] = pd.read_csv(uploaded_file)
-        st.dataframe(st.session_state["matrix"])
 
 if "matrix" in st.session_state:
-    st.dataframe(st.session_state["matrix"])
+    matrix = st.session_state["matrix"]
+    st.dataframe(matrix)
+
+    button_cols = st.columns(len(matrix.columns))
+    # Create one button per CSV column
+    for i, title in enumerate(matrix.columns):
+        if "Robot" in title:
+            continue
+        elif button_cols[i].button(title, key=f"title_{i}"):
+            st.session_state["selected_column"] = title
+
+    # Show the graph for the last button clicked
+    selected = st.session_state.get("selected_column")
+    if selected in matrix.columns:
+        values = matrix[selected]
+        ax = values.plot.hist(bins=11, figsize=(5, 3), color="forestgreen", edgecolor="none")
+        bars = ax.patches
+        max_count = max((bar.get_height() for bar in bars), default=0)
+
+        if max_count > 0:
+            for bar in bars:
+                fraction = bar.get_height() / max_count
+                bar.set_alpha(0.2 + 0.8 * fraction)
+
+        ax.set_title(f"Distribution of {selected}")
+        ax.set_xlabel(selected)
+        ax.set_ylabel("Number of Robots")
+
+        with st.container(horizontal_alignment="center"):
+            st.pyplot(ax.figure, width=400, clear_figure=True)
+
+#title of the colum
+
+
+# create x number of buttoms and the names are the columns of the csv
+# deneding on which button is pressed it will show a graph of the values within the csv.
+
+
 # ask for the min ideal and max of each column, for price and asbsolute max
 
 if st.button("Next"):
